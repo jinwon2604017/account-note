@@ -26,3 +26,9 @@
 ## 사용한 도구
 
 Claude (Anthropic) · HTML · CSS · JavaScript · Web Crypto API · Pretendard 글꼴
+
+## 휴대폰에 설치하기
+
+- **아이폰:** Safari로 배포 주소를 열고 공유 버튼 → "홈 화면에 추가"
+- **안드로이드:** Chrome으로 열고 "앱 설치" 또는 ⋮ 메뉴 → "홈 화면에 추가"
+- 설치하면 전용 아이콘으로 주소창 없이 열리고, 한 번 연 뒤에는 인터넷 없이도 실행돼요.
