@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계정노트 AI</title>
+<meta name="claude:search" content="가입한 사이트와 아이디, 비밀번호를 한곳에서 관리하는 개인용 계정 관리 웹앱. 회원가입 메일이나 문자를 붙여 넣으면 사이트명·아이디·가입일·소셜 연동 여부를 자동으로 뽑아 대시보드로 정리하고, 사이트별 비밀번호 규칙에 맞는 후보를 추론하거나 새로 만들어 주며, 일상어로 계정을 찾을 수 있다. 마스터 비밀번호로 암호화되는 비밀번호 관리자, 계정 장부와 비슷하다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf9f6,#17161c);--ink:light-dark(#2e2b36,#efecf4);--mut:light-dark(#77727f,#a8a3b1);--panel:light-dark(#f3effa,#211f29);--line:light-dark(#e8e3ee,#322f3b);--red:light-dark(#d9667e,#f2a0b2);--slate:light-dark(#5b6fd6,#a9b6f5);--amber:light-dark(#c0732f,#f5b98a);--ok:light-dark(#2f9a72,#86d9b5);--card:light-dark(#fff,#1f1d26);--sh:0 1px 2px rgba(60,40,90,.05),0 8px 24px rgba(60,40,90,.06);--lav:light-dark(#e7e1ff,#2c2742);--rose:light-dark(#ffdbe1,#3d2630);--roseD:light-dark(#c4425c,#ff9fb2);--butter:light-dark(#fff2c4,#3a3322);--peach:light-dark(#ffe2cf,#3d2c22);--peachD:light-dark(#b9621c,#f7b27f);--sky:light-dark(#dbe4ff,#232a42);--skyD:light-dark(#3f4fa8,#a7b5ff);--mint:light-dark(#d7f1e5,#1f3229)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.2;letter-spacing:-.035em;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600;transition:transform .15s,box-shadow .15s}
+button:hover{transform:translateY(-1px);box-shadow:var(--sh)}
+button.pri{background:var(--rose);border-color:transparent;color:var(--roseD);font-weight:700}
+button.sec{background:var(--sky);border-color:transparent;color:var(--skyD);font-weight:700}
+button.sm{min-height:36px;padding:6px 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;min-height:44px}
+input:focus,select:focus,textarea:focus{border-color:var(--slate)}
+textarea{resize:vertical}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:14px 0 6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:7em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--bg)}
+.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.03em}.brand i{width:30px;height:30px;border-radius:10px;background:var(--lav);display:grid;place-items:center}.brand i::after{content:"";width:10px;height:10px;border:3px solid var(--skyD);border-radius:50%;box-shadow:7px 7px 0 -3px var(--skyD)}
+.top h1{font-size:15px;font-weight:500;color:var(--mut);flex:1;letter-spacing:-.01em}
+#lockBtn{margin-left:auto}
+#demoBar{background:var(--lav);color:var(--ink);font-size:14px;padding:8px 0}#demoBar button{background:var(--card);color:var(--ink);border:0;margin-left:8px}
+</style>
+<header class="top"><div class="wrap">
+<span class="brand"><i></i>계정노트</span>
+<h1>본인인증 말고, 기억은 저한테 맡기세요</h1>
+<button id="lockBtn" class="sm" hidden>잠그기</button>
+</div></header>
+<div id="demoBar" hidden><div class="wrap">지금은 체험 모드예요. 예시 데이터로 마음껏 눌러 보세요. 창을 닫으면 깨끗이 사라져요. <button class="sm" id="demoExit">나만의 금고 만들기</button></div></div>
+
+<style>
+#lock{background:linear-gradient(160deg,var(--lav),var(--rose) 60%,var(--peach));color:var(--ink);min-height:calc(100vh - 64px);overflow:hidden}
+#lock .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-block:48px;align-items:start}
+#lock h2{font-size:clamp(34px,5.4vw,56px);line-height:1.08;letter-spacing:-.05em}
+#lock .hero p{color:var(--ink);opacity:.85;font-size:17px;max-width:46ch}
+.ring{width:100%;max-width:520px;height:auto;display:block;margin:8px 0 4px}
+.ring .t{animation:sway 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
+.ring .t:nth-child(2n){animation-delay:-1.3s}.ring .t:nth-child(3n){animation-delay:-2.4s}
+@keyframes sway{50%{transform:rotate(4deg)}}
+.lockcard{background:var(--card);color:var(--ink);border-radius:28px;padding:30px;box-shadow:0 24px 50px rgba(90,60,140,.14);position:sticky;top:24px}
+.lockcard h3{font-size:28px;margin-bottom:6px}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:600px){.feat{grid-template-columns:minmax(0,1fr)}}
+.feat div{background:color-mix(in srgb,var(--card) 80%,transparent);border-radius:20px;padding:14px;color:var(--ink);font-size:15px;line-height:1.45}
+.feat .mut{color:var(--mut)}
+.feat b{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--lav);color:var(--skyD);margin-bottom:8px;font-family:"Space Grotesk","Pretendard Variable",sans-serif;font-size:20px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media(max-width:820px){#lock .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="lock"><div class="wrap">
+<div class="hero">
+<h2>그 사이트 비번,<br>또 까먹으셨죠?</h2>
+<p>사이트마다 다른 규칙 때문에 조금씩 바꾼 비밀번호, 어디 가입했는지도 가물가물한 계정들. 가입 메일만 던져 주면 제가 정리하고, 기억해 내고, 휴면 되기 전에 먼저 알려 드릴게요. 모든 분석은 이 브라우저 안에서만 해요.</p>
+<svg class="ring" viewBox="0 0 520 190" role="img" aria-label="여러 사이트 이름표가 달린 열쇠고리">
+<circle cx="260" cy="34" r="26" fill="none" stroke="#8a84a3" stroke-width="7"/>
+<path d="M40 70 Q260 20 480 70" fill="none" stroke="#8a84a3" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>
+<g font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="800" font-size="17" text-anchor="middle">
+<g class="t"><line x1="70" y1="62" x2="70" y2="92" stroke="#8a84a3" stroke-width="3"/><rect x="22" y="92" width="96" height="44" rx="14" fill="#fff"/><text x="70" y="120" fill="#2e2b36">하나투어</text></g>
+<g class="t"><line x1="160" y1="44" x2="160" y2="110" stroke="#8a84a3" stroke-width="3"/><rect x="118" y="110" width="84" height="44" rx="14" fill="#d7f1e5"/><text x="160" y="138" fill="#2e2b36">무신사</text></g>
+<g class="t"><line x1="260" y1="60" x2="260" y2="80" stroke="#8a84a3" stroke-width="3"/><rect x="212" y="80" width="96" height="56" rx="16" fill="#fff2c4"/><text x="260" y="104" fill="#2e2b36" font-size="13">휴면 D-15</text><text x="260" y="124" fill="#2e2b36">야놀자</text></g>
+<g class="t"><line x1="360" y1="44" x2="360" y2="104" stroke="#8a84a3" stroke-width="3"/><rect x="314" y="104" width="92" height="44" rx="14" fill="#fff"/><text x="360" y="132" fill="#2e2b36">예스24</text></g>
+<g class="t"><line x1="452" y1="62" x2="452" y2="86" stroke="#8a84a3" stroke-width="3"/><rect x="410" y="86" width="84" height="44" rx="14" fill="#dbe4ff"/><text x="452" y="114" fill="#2e2b36">CGV</text></g>
+</g></svg>
+<div class="feat">
+<div><b>1</b><strong>가입 내역 자동 수집</strong><br><span class="mut small">메일·문자만 붙여 넣으면 끝</span></div>
+<div><b>2</b><strong>내가 썼을 비번 추론</strong><br><span class="mut small">사이트 규칙에 맞춰 후보 예측</span></div>
+<div><b>3</b><strong>말로 찾는 계정</strong><br><span class="mut small">"작년 그 여행사 아이디?"</span></div>
+</div>
+</div>
+<div class="lockcard" id="lockCard"></div>
+</div></section>
+
+<style>
+#app nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);padding:8px 0}
+#app nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:2px}
+#app nav button{border:0;background:var(--panel);padding:10px 18px;white-space:nowrap;flex:none;color:var(--mut);box-shadow:none;transform:none}
+#app nav button[aria-selected=true]{background:var(--lav);color:var(--ink)}
+main section{padding-block:28px 60px}
+main h2{font-size:clamp(28px,3.8vw,42px);margin-bottom:8px;letter-spacing:-.045em}
+.lead{color:var(--mut);margin:0 0 20px;max-width:70ch}
+.panel{background:var(--panel);border-radius:24px;padding:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--sh)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div id="app" hidden>
+<nav><div class="wrap" role="tablist">
+<button data-v="dash" aria-selected="true">내 계정</button>
+<button data-v="collect">가입 내역 모으기</button>
+<button data-v="pw">비번 추론·생성</button>
+<button data-v="ask">말로 찾기</button>
+<button data-v="safe">보안·백업</button>
+</div></nav>
+<main>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:28px}
+.stats button{all:unset;box-sizing:border-box;cursor:pointer;padding:18px 20px 16px;border-radius:22px;font-weight:600;background:var(--t);color:var(--ink);border:2px solid transparent;transition:transform .15s,border-color .15s;display:flex;flex-direction:column;min-height:118px}
+.stats button:hover{transform:translateY(-2px)}
+.stats button:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.stats button[aria-pressed=true]{border-color:var(--n);box-shadow:0 6px 18px color-mix(in srgb,var(--n) 25%,transparent)}
+.stats .mut{color:var(--ink);opacity:.72}
+.stats em{font-style:normal;font-size:12px;margin-top:auto;color:var(--n);opacity:.9}
+.st-all{--t:var(--lav);--n:var(--skyD)}.st-leak{--t:var(--rose);--n:var(--roseD)}.st-soc{--t:var(--butter);--n:light-dark(#8a6a00,#f0d47a)}.st-warn2{--t:var(--peach);--n:var(--peachD)}.st-bad2{--t:var(--sky);--n:var(--skyD)}
+.stats strong{display:block;margin-top:4px;font-family:"Space Grotesk","Pretendard Variable",sans-serif;font-size:44px;line-height:1;font-weight:700;color:var(--n)}
+
+.alerts{display:grid;gap:10px;margin-bottom:24px}
+.alert{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card);box-shadow:var(--sh);padding:14px 16px;border-radius:18px}
+.alert{border-left:5px solid var(--skyD)}
+.alert.warn{border-left-color:var(--peachD)}
+.alert span{flex:1;min-width:200px}
+.ico{flex:none;display:inline-grid;place-items:center;width:var(--s,40px);height:var(--s,40px);border-radius:calc(var(--s,40px)*.28);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 85%,#000));color:#fff;font-weight:800;font-size:calc(var(--s,40px)*.42);letter-spacing:-.04em;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.15);vertical-align:middle;object-fit:cover;line-height:1;position:relative}
+img.ico{overflow:hidden}
+.ico svg{width:56%;height:56%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico b{position:absolute;right:-4px;bottom:-4px;min-width:48%;height:48%;padding:0 3px;border-radius:99px;background:#fff;color:var(--c);font-size:calc(var(--s,40px)*.25);font-weight:800;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.sname{display:flex;align-items:center;gap:12px}
+.alert .ico{--s:44px;flex:none;min-width:0}
+.alert .icw{flex:none;min-width:0}
+.icw{position:relative;display:inline-block;flex:none;line-height:0}
+.bx{position:absolute;top:-5px;left:-5px;width:18px;height:18px;border-radius:50%;background:var(--roseD);color:var(--card);font:800 12px/18px "Pretendard Variable",sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--card)}
+.btag{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--rose);color:var(--roseD);vertical-align:2px}
+.btag.related{background:var(--peach);color:var(--peachD)}.btag.incident{background:var(--panel);color:var(--mut)}
+.leaks{display:grid;gap:12px;margin-bottom:28px}
+.bcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;background:var(--card);border-radius:22px;padding:18px;box-shadow:var(--sh);border:2px solid color-mix(in srgb,var(--roseD) 45%,transparent)}
+.bcard.related{border-color:color-mix(in srgb,var(--peachD) 45%,transparent)}.bcard.incident{border-color:var(--line)}
+.bcard .ico{--s:48px}
+.bcard p{margin:4px 0}
+.adv{font-weight:600;color:var(--roseD)}.adv.ok{color:var(--ok)}.adv.soft{color:var(--mut)}
+.bcard details{font-size:14px;margin-top:6px}.bcard summary{cursor:pointer;color:var(--mut);font-weight:600}
+.bcard li{margin:6px 0}.bcard a{color:var(--slate)}
+.leakHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+@media(max-width:600px){.bcard{grid-template-columns:auto minmax(0,1fr)}.bcard>button{grid-column:1/-1}}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;margin-bottom:12px}
+@media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters input{grid-column:1/-1}}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+#tableBox{background:var(--card);border-radius:24px;padding:8px 18px;box-shadow:var(--sh)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);white-space:nowrap}
+.st-ok{color:var(--ok);font-weight:600}.st-warn{color:var(--peachD);font-weight:700}.st-bad{color:var(--skyD);font-weight:700}
+.site{font-weight:600}
+.empty{text-align:center;padding:40px 20px}
+</style>
+<section id="v-dash"><div class="wrap">
+<h2 id="dashTitle">내 디지털 발자국</h2>
+<p class="lead">가입한 사이트를 모두 모아 보고, 오래 접속하지 않아 휴면 전환이나 본인인증이 예상되는 계정을 먼저 알려 드려요.</p>
+<div class="stats" id="stats"></div>
+<div id="leakBox"></div>
+<div id="alertBox"></div>
+<div class="filters">
+<input id="fq" placeholder="사이트, 아이디, 메모로 거르기" aria-label="거르기">
+<select id="fcat" aria-label="분류"></select>
+<select id="fsoc" aria-label="로그인 방식"><option value="">로그인 방식 전체</option><option value="__id">아이디 가입</option><option>카카오</option><option>네이버</option><option>구글</option><option>애플</option></select>
+<button class="pri" id="addBtn">+ 계정 추가</button>
+</div>
+<div id="tableBox"></div>
+</div></section>
+
+<style>
+.prev td input{min-height:38px;padding:6px 8px;font-size:15px}
+.conf{font-size:13px;white-space:nowrap}
+.drop{border:2px dashed color-mix(in srgb,var(--red) 35%,var(--line));border-radius:18px;padding:12px;text-align:center;font-size:14px;color:var(--mut);margin-top:10px}
+.drop.on{border-color:var(--slate);color:var(--ink)}
+</style>
+<section id="v-collect" hidden><div class="wrap">
+<h2>메일 한 통이면, 가입 내역이 줄줄이</h2>
+<p class="lead">회원가입 완료 메일이나 문자를 통째로 붙여 넣으세요. 여러 개는 빈 줄 두 개나 <code>---</code> 로 구분해요. 사이트명·아이디·가입일·소셜 연동 여부를 찾아 표로 보여 주고, 확인한 것만 대시보드에 넣어요.</p>
+<div class="grid2">
+<div class="panel">
+<label for="rawIn" style="margin-top:0">메일·문자 내용</label>
+<textarea id="rawIn" rows="14" placeholder="예) [하나투어] 회원가입을 환영합니다. 아이디: ..."></textarea>
+<div class="drop" id="drop">.txt · .eml · .csv 파일을 여기에 끌어 놓거나 <label style="display:inline;color:var(--slate);cursor:pointer;margin:0"><u>파일 선택</u><input type="file" id="fileIn" accept=".txt,.eml,.csv,.text" multiple hidden></label></div>
+<div class="row" style="margin-top:12px"><button class="pri" id="parseBtn">AI로 분석하기 →</button><button id="sampleMsg">예시 메일·문자 넣기</button></div>
+</div>
+<div>
+<div id="parseOut" class="card mut">분석 결과가 여기에 나와요.</div>
+</div>
+</div>
+</div></section>
+
+<style>
+.base{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.base code{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:15px}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 16px;margin:10px 0;font-size:14px}
+.chk input{width:auto;min-height:0;margin-right:6px}
+.chk label{margin:0;color:var(--ink);display:flex;align-items:center}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.cand code{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.cand .d{grid-column:1;font-size:13px;color:var(--mut)}
+.cand .acts{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.big{font-size:24px;font-weight:700;overflow-wrap:anywhere;background:var(--lav);color:var(--ink);padding:16px 18px;border-radius:18px;font-family:"Space Grotesk",ui-monospace,monospace;letter-spacing:.02em}
+.ok{color:var(--ok)}.no{color:var(--red)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:14px;min-height:38px;padding:6px 14px;border-radius:99px;background:var(--card);border:1.5px solid var(--line);font-weight:600}
+.chip:hover{border-color:var(--slate);color:var(--slate)}
+</style>
+<section id="v-pw" hidden><div class="wrap">
+<h2>그때 그 비번, 같이 떠올려 봐요</h2>
+<p class="lead">평소 쓰는 기본 패턴을 등록하고 사이트의 비밀번호 규칙을 넣으면, 그 규칙 때문에 내가 바꿨을 법한 후보를 순서대로 보여 줘요. 로그인에 성공한 변형 방식은 학습해서 다음 추론 때 먼저 보여 줘요.</p>
+<div class="grid2">
+<div class="panel">
+<h3 style="font-size:20px">내 기본 비밀번호 패턴</h3>
+<p class="small mut" style="margin:4px 0 10px">마스터 비밀번호로 암호화해 이 브라우저에만 저장돼요.</p>
+<div id="baseList"></div>
+<div class="row"><input id="baseIn" type="password" placeholder="예) sunny0915" style="flex:1;width:auto" autocomplete="off"><button class="sec" id="baseAdd">추가</button></div>
+
+<h3 style="font-size:20px;margin-top:24px">사이트와 비밀번호 규칙</h3>
+<label for="pwSite">사이트</label>
+<input id="pwSite" list="siteList" placeholder="대시보드의 사이트를 고르거나 새 사이트 입력">
+<datalist id="siteList"></datalist>
+<label for="ruleTxt">사이트에 적힌 규칙 문구 (붙여 넣으면 자동 분석)</label>
+<textarea id="ruleTxt" rows="3" placeholder="예) 8~16자 영문 대/소문자, 숫자, 특수문자를 조합해 주세요"></textarea>
+<div class="chips" style="margin-top:8px" id="rulePresets"></div>
+<p class="small mut" style="margin:6px 0 0">위 버튼은 흔한 규칙 문구 예시예요. 실제 사이트 규칙은 가입 화면에서 확인해 넣어 주세요.</p>
+<div id="ruleForm"></div>
+</div>
+<div>
+<div class="card">
+<h3 style="font-size:20px">잊어버렸을 때: 내가 썼을 법한 후보</h3>
+<p class="small mut" style="margin:4px 0 8px">규칙을 통과하는 변형만, 가능성 높은 순서로 보여요. 로그인 시도는 계정 잠금 전에 3~4번 안에서 멈추세요.</p>
+<div id="candOut"></div>
+</div>
+<div class="card" style="margin-top:20px">
+<h3 style="font-size:20px">새로 가입할 때: 내 패턴 + 사이트 규칙</h3>
+<div class="row" style="margin:10px 0"><button class="pri" id="genBtn">패턴 유지해서 만들기</button><button id="rndBtn">완전 랜덤으로 만들기</button></div>
+<div id="genOut" class="mut small">버튼을 누르면 규칙을 모두 통과하는 비밀번호가 나와요.</div>
+</div>
+</div>
+</div>
+</div></section>
+
+<style>
+.chat{display:grid;gap:14px;margin-bottom:16px;min-height:200px}
+.q{justify-self:end;background:var(--lav);color:var(--ink);font-weight:600;padding:12px 16px;border-radius:22px 22px 6px 22px;max-width:80%}
+.a{justify-self:start;background:var(--card);box-shadow:var(--sh);padding:16px 18px;border-radius:22px 22px 22px 6px;max-width:min(100%,760px)}
+.a .why{font-size:13px;color:var(--mut);margin-bottom:6px}
+.hit{background:var(--panel);border-radius:16px;padding:10px 12px;margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hit .site{flex:1;min-width:140px}
+.askbar{display:flex;gap:8px;position:sticky;bottom:12px;background:var(--card);padding:8px;border-radius:999px;box-shadow:0 10px 30px rgba(60,30,10,.15)}
+.askbar input{border:0;border-radius:999px}
+</style>
+<section id="v-ask" hidden><div class="wrap">
+<h2>그냥 말로 물어보세요</h2>
+<p class="lead">기억나는 대로 물어보세요. 언제 가입했는지, 어떤 일로 썼는지, 어떤 간편 로그인을 썼는지를 알아듣고 맞는 계정을 찾아요.</p>
+<div class="chips" id="askChips" style="margin-bottom:16px"></div>
+<div class="chat" id="chat"></div>
+<form class="askbar" id="askForm"><input id="askIn" placeholder="예) 작년에 비행기 표 예매할 때 가입했던 여행사 아이디 뭐였지?" autocomplete="off"><button class="pri">찾기</button></form>
+</div></section>
+
+<style>
+.steps{display:grid;gap:10px;counter-reset:s;padding:0;list-style:none;margin:0}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px}
+</style>
+<section id="v-safe" hidden><div class="wrap">
+<h2>보안과 백업</h2>
+<p class="lead">비밀번호를 다루는 앱이라, 원래 기획에 안전장치를 더했어요.</p>
+<div class="grid2">
+<div class="card">
+<h3 style="font-size:20px;margin-bottom:12px">기획에 보완한 점</h3>
+<ol class="steps">
+<li><span><strong>마스터 비밀번호 + AES-256 암호화.</strong> 모든 데이터는 PBKDF2(31만 회)로 만든 키로 암호화돼 이 브라우저에만 저장돼요. 마스터 비밀번호는 어디에도 저장되지 않아요.</span></li>
+<li><span><strong>5분 자동 잠금.</strong> 아무 조작이 없으면 스스로 잠겨요.</span></li>
+<li><span><strong>분석은 기기 안에서만.</strong> 메일·문자 원문은 서버로 보내지 않고 화면 안에서 분석한 뒤 버려요.</span></li>
+<li><span><strong>소셜 로그인 계정 구분.</strong> 카카오·네이버 등으로 가입한 곳은 비밀번호 대신 "어떤 간편 로그인인지"를 기억해요.</span></li>
+<li><span><strong>로그인 시도 한도 안내.</strong> 후보를 보여 줄 때 계정 잠금 전에 멈추라고 알려요.</span></li>
+<li><span><strong>암호화 백업.</strong> 아래에서 암호화된 상태 그대로 백업·복원할 수 있어요.</span></li>
+</ol>
+</div>
+<div class="card">
+<h3 style="font-size:20px">백업 · 복원</h3>
+<p class="small mut">백업 문자열은 암호화돼 있어 마스터 비밀번호 없이는 열 수 없어요. 메모장 등에 붙여 두세요.</p>
+<div class="row"><button class="sec" id="expBtn">백업 문자열 복사</button><button id="dlBtn">파일로 받기</button></div>
+<label for="impIn">복원할 백업 문자열</label>
+<textarea id="impIn" rows="4"></textarea>
+<div class="row" style="margin-top:10px"><button id="impBtn">복원하기</button></div>
+<h3 style="font-size:20px;margin-top:24px">초기화</h3>
+<p class="small mut">이 브라우저에 저장된 금고를 지워요. 되돌릴 수 없어요.</p>
+<button id="wipeBtn" style="color:var(--red)">금고 전체 삭제</button>
+<div class="err" id="safeMsg"></div>
+</div>
+</div>
+</div></section>
+</main>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:20}
+#modal[hidden]{display:none}
+#modal .box{background:var(--bg);border-radius:28px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+@media(max-width:520px){.f2{grid-template-columns:minmax(0,1fr)}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<div id="modal" hidden role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
+const daysSince=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d);const n=new Date();n.setHours(0,0,0,0);return Math.round((n-t)/864e5)};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('복사했어요')}catch(e){toast('복사가 막혀 있어요. 직접 선택해 복사해 주세요')}};
+
+/* ---------- 지식 사전 ---------- */
+const SITES=[['쿠팡',['coupang'],'쇼핑','cp'],['11번가',['11st'],'쇼핑','st'],['G마켓',['gmarket','지마켓'],'쇼핑','gm'],['무신사',['musinsa'],'쇼핑','ms'],['29CM',['29cm'],'쇼핑','cm'],['지그재그',['zigzag'],'쇼핑','zz'],['오늘의집',['ohou','bucketplace'],'쇼핑','oh'],['컬리',['kurly','마켓컬리'],'쇼핑','ku'],['SSG닷컴',['ssg.com'],'쇼핑','sg'],['인터파크',['interpark'],'여행','ip'],['하나투어',['hanatour'],'여행','ht'],['모두투어',['modetour'],'여행','mt'],['노랑풍선',['ybtour'],'여행','yb'],['대한항공',['koreanair'],'여행','ke'],['아시아나항공',['flyasiana','아시아나'],'여행','oz'],['제주항공',['jejuair'],'여행','jj'],['진에어',['jinair'],'여행','lj'],['티웨이항공',['twayair','티웨이'],'여행','tw'],['야놀자',['yanolja'],'여행','ya'],['여기어때',['goodchoice','yeogi'],'여행','yg'],['트립닷컴',['trip.com'],'여행','tr'],['아고다',['agoda'],'여행','ag'],['에어비앤비',['airbnb'],'여행','ab'],['코레일',['korail','레츠코레일'],'여행','kr'],['배달의민족',['baemin','배민'],'생활','bm'],['요기요',['yogiyo'],'생활','yy'],['당근',['daangn','당근마켓'],'생활','dg'],['번개장터',['bunjang'],'생활','bj'],['CGV',['cgv'],'문화','cg'],['메가박스',['megabox'],'문화','mb'],['롯데시네마',['lottecinema'],'문화','lc'],['멜론',['melon'],'문화','ml'],['넷플릭스',['netflix'],'문화','nf'],['티빙',['tving'],'문화','tv'],['웨이브',['wavve'],'문화','wv'],['왓챠',['watcha'],'문화','wc'],['예스24',['yes24'],'문화','ys'],['교보문고',['kyobobook','교보'],'문화','kb'],['알라딘',['aladin'],'문화','al'],['사람인',['saramin'],'취업·교육','sr'],['잡코리아',['jobkorea'],'취업·교육','jk'],['원티드',['wanted.co'],'취업·교육','wt'],['인프런',['inflearn'],'취업·교육','if'],['클래스101',['class101'],'취업·교육','cl'],['토스',['toss.im'],'금융','ts'],['카카오뱅크',['kakaobank'],'금융','kk']];
+const CATS={'쇼핑':['쇼핑','쇼핑몰','옷','의류','구매','샀','주문','택배','장보기','가구','인테리어','신발'],'여행':['여행','여행사','비행기','항공','항공권','숙소','호텔','펜션','기차','ktx','투어','렌트','공항','패키지'],'생활':['배달','음식','중고','동네','생활','배민'],'문화':['영화','음악','책','도서','ott','드라마','공연','콘서트','스트리밍'],'취업·교육':['취업','채용','이력서','구직','강의','공부','교육','인강','자격증'],'금융':['은행','금융','송금','결제','카드','증권','대출'],'커뮤니티':['커뮤니티','카페','게시판','sns','동호회'],'기타':[]};
+const CATLIST=Object.keys(CATS);
+const SOC=[['카카오',/카카오|카톡|kakao/i],['네이버',/네이버|naver/i],['구글',/구글|google|gmail/i],['애플',/애플|apple/i]];
+const findSite=t=>{const l=t.toLowerCase();let best=null;for(const s of SITES){for(const k of [s[0].toLowerCase(),...s[1]]){const i=l.indexOf(k);if(i>=0&&(!best||i<best.i))best={i,s}}}return best&&best.s};
+const catOf=(site,text='')=>{const s=SITES.find(x=>x[0]===site);if(s)return s[2];const l=(site+' '+text).toLowerCase();for(const c of CATLIST)if(CATS[c].some(k=>l.includes(k)))return c;return '기타'};
+
+/* ---------- 상태·암호화 ---------- */
+const SK='acctnote.v1';
+let S=null,KEY=null,DEMO=false,ST=null;
+try{ST=window.localStorage;ST.getItem('x')}catch(e){ST=null}
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+let SALT=null;
+async function save(){if(DEMO||!KEY||!ST)return;const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,enc.encode(JSON.stringify(S)));try{ST.setItem(SK,JSON.stringify({v:1,salt:b64(SALT),iv:b64(iv),ct:b64(ct)}))}catch(e){toast('저장하지 못했어요')}}
+const blank=()=>({accounts:[],bases:[],learn:{},icons:{}});
+function sample(){return{accounts:[
+{site:'하나투어',cat:'여행',loginId:'sunny_trip',social:'',join:ago(430),last:ago(410),memo:'제주 항공권 예매',ruleText:'8~16자 영문, 숫자, 특수문자를 조합해 주세요'},
+{site:'무신사',cat:'쇼핑',loginId:'',social:'카카오',join:ago(620),last:ago(20),memo:'겨울 패딩'},
+{site:'오늘의집',cat:'쇼핑',loginId:'',social:'카카오',join:ago(200),last:ago(335),memo:'책상 구매'},
+{site:'대한항공',cat:'여행',loginId:'SUNNY0915',social:'',join:ago(395),last:ago(380),pwChanged:ago(30),memo:'스카이패스 회원, 오사카 비행기 표',ruleText:'8~20자, 영문 대문자·소문자·숫자·특수문자 중 3가지 이상'},
+{site:'야놀자',cat:'여행',loginId:'',social:'네이버',join:ago(500),last:ago(350),memo:'부산 숙소'},
+{site:'예스24',cat:'문화',loginId:'sunny0915',social:'',join:ago(1400),last:ago(90)},
+{site:'쿠팡',cat:'쇼핑',loginId:'sunny0915@example.com',social:'',join:ago(1500),last:ago(3),memo:'생필품 정기배송',pw:'sunny0915!'},
+{site:'인터파크',cat:'여행',loginId:'sunny0915',social:'',join:ago(3800),last:ago(240),memo:'콘서트 티켓 예매',pw:'sunny0915!'},
+{site:'인프런',cat:'취업·교육',loginId:'',social:'구글',join:ago(150),last:ago(5),memo:'코딩 입문 강의'},
+{site:'CGV',cat:'문화',loginId:'sunny0915',social:'',join:ago(900),last:ago(45),ruleText:'6~12자 영문 소문자와 숫자 조합, 특수문자 사용 불가'},
+{site:'사람인',cat:'취업·교육',loginId:'sunny.kim',social:'',join:ago(800),last:ago(700),memo:'인턴 지원'},
+{site:'당근',cat:'생활',loginId:'010-****-1234',social:'',join:ago(300),last:ago(2)}
+].map(a=>({id:uid(),url:'',pw:'',pwNote:'',ruleText:'',memo:'',pwChanged:'',...a})),bases:['sunny0915'],learn:{},icons:{}}}
+
+/* ---------- 잠금 화면 ---------- */
+function lockView(){
+ const has=ST&&ST.getItem(SK);
+ const noCrypto=!(window.crypto&&crypto.subtle);
+ $('#lock').hidden=false;$('#app').hidden=true;$('#lockBtn').hidden=true;$('#demoBar').hidden=true;
+ $('#lockCard').innerHTML=noCrypto?`<h3>이 환경에서는 암호화를 쓸 수 없어요</h3><p class="mut small">https 주소나 최신 브라우저에서 열어 주세요. 체험 모드는 쓸 수 있어요.</p><button class="sec" id="demoBtn">체험 모드로 둘러보기</button>`:
+ has?`<h3>금고 열기</h3><p class="mut small">마스터 비밀번호를 입력하세요.</p><form id="unlockF"><label for="mp">마스터 비밀번호</label><input id="mp" type="password" autocomplete="current-password" required><div class="err" id="lerr"></div><div class="row"><button class="pri">열기</button><button type="button" id="demoBtn">체험 모드</button></div></form>`:
+ `<h3>내 금고 만들기</h3><p class="mut small">이 비밀번호 하나만 기억하면 돼요. 잊으면 복구할 수 없으니 꼭 적어 두세요.</p><form id="setupF"><label for="mp">마스터 비밀번호 (8자 이상)</label><input id="mp" type="password" minlength="8" autocomplete="new-password" required><label for="mp2">한 번 더</label><input id="mp2" type="password" autocomplete="new-password" required><div class="err" id="lerr"></div><div class="row"><button class="pri">금고 만들기</button><button type="button" id="demoBtn">먼저 체험해 보기</button></div></form>${ST?'':'<p class="small" style="color:var(--amber)">이 브라우저는 저장소를 막고 있어 창을 닫으면 데이터가 사라져요.</p>'}`;
+ $('#demoBtn')?.addEventListener('click',()=>{DEMO=true;S=sample();openApp()});
+ $('#unlockF')?.addEventListener('submit',async e=>{e.preventDefault();const b=JSON.parse(ST.getItem(SK));$('#lerr').textContent='여는 중…';try{SALT=ub64(b.salt);KEY=await derive($('#mp').value,SALT);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(b.iv)},KEY,ub64(b.ct));S={...blank(),...JSON.parse(dec.decode(pt))};DEMO=false;openApp()}catch(err){KEY=null;$('#lerr').textContent='비밀번호가 맞지 않아요.'}});
+ $('#setupF')?.addEventListener('submit',async e=>{e.preventDefault();const a=$('#mp').value,b=$('#mp2').value;if(a.length<8)return $('#lerr').textContent='8자 이상으로 정해 주세요.';if(a!==b)return $('#lerr').textContent='두 비밀번호가 달라요.';SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(a,SALT);S=blank();DEMO=false;await save();openApp()});
+ setTimeout(()=>$('#mp')?.focus(),50);
+}
+function openApp(){$('#lock').hidden=true;$('#app').hidden=false;$('#lockBtn').hidden=DEMO;$('#demoBar').hidden=!DEMO;renderAll();show('dash')}
+function lock(){KEY=null;S=null;DEMO=false;lockView()}
+$('#lockBtn').addEventListener('click',lock);
+$('#demoExit').addEventListener('click',lock);
+let idle;const bump=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(KEY){lock();toast('5분 동안 쓰지 않아 잠갔어요')}},300000)};
+['click','keydown','pointermove'].forEach(e=>document.addEventListener(e,bump,{passive:true}));
+
+/* ---------- 탭 ---------- */
+function show(v){$$('#app nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$$('main section').forEach(s=>s.hidden=s.id!=='v-'+v);window.scrollTo({top:0})}
+$$('#app nav button').forEach(b=>b.addEventListener('click',()=>{show(b.dataset.v);if(b.dataset.v==='pw')renderPw()}));
+function renderAll(){renderDash();renderPw();renderAskChips()}
+
+/* ---------- 대시보드 ---------- */
+const status=a=>{const d=daysSince(a.last||a.join);if(d==null)return{c:'st-ok',t:'정보 없음',d:0};if(d>=365)return{c:'st-bad',t:'휴면계정',d};if(d>=300)return{c:'st-warn',t:`휴면 D-${365-d}`,d};return{c:'st-ok',t:'정상',d}};
+const CATC={'쇼핑':'#ef8aa6','여행':'#6fb2e0','생활':'#f0a868','문화':'#a693ec','취업·교육':'#5dbb93','금융':'#7d8fe8','커뮤니티':'#ee8f7b','기타':'#8f8a9c'};
+const GL={bag:'M5 8h14l-1.2 12H6.2z M9 8V6.5a3 3 0 016 0V8',plane:'M12 3c.8 0 1.3.7 1.3 1.5V10l7.2 4.2v2l-7.2-2.2V18l2 1.5V21L12 20l-3.3 1v-1.5l2-1.5v-4l-7.2 2.2v-2L10.7 10V4.5C10.7 3.7 11.2 3 12 3z',bed:'M3 18V7 M3 14h18v4 M21 14v-2a3 3 0 00-3-3h-7v5 M7 12a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',train:'M6 4h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z M4 11h16 M8 20l-2 2 M16 20l2 2 M8.5 14h.01 M15.5 14h.01',suit:'M4 8h16v11H4z M9 8V5h6v3 M9 8v11 M15 8v11',film:'M4 5h16v14H4z M8 5v14 M16 5v14 M4 9.5h4 M4 14.5h4 M16 9.5h4 M16 14.5h4',play:'M12 3a9 9 0 100 18 9 9 0 000-18z M10 8.5l5.5 3.5-5.5 3.5z',music:'M9 18V5l11-2v13 M9 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z M20 16a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z',book:'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z M4 21V5 M8 7h7',food:'M3 11h18a9 9 0 01-18 0z M8 7.5c0-1 1-1.5 1-2.5 M12 7.5c0-1 1-1.5 1-2.5 M16 7.5c0-1 1-1.5 1-2.5',tag:'M3 12V4h8l10 10-8 8z M7.5 8.5h.01',cap:'M2 9l10-5 10 5-10 5z M6 11v5c3 2.5 9 2.5 12 0v-5',brief:'M3 8h18v11H3z M8 8V5h8v3 M3 13h18',card:'M3 6h18v12H3z M3 10h18 M7 15h4',chat:'M4 5h16v11H9l-5 4z',home:'M3 11l9-7 9 7 M5 10v10h14V10',globe:'M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18'};
+const KIND={plane:['대한항공','아시아나항공','제주항공','진에어','티웨이항공'],bed:['야놀자','여기어때','아고다','에어비앤비'],train:['코레일'],suit:['하나투어','모두투어','노랑풍선','인터파크','트립닷컴'],film:['CGV','메가박스','롯데시네마'],play:['넷플릭스','티빙','웨이브','왓챠'],music:['멜론'],book:['예스24','교보문고','알라딘'],food:['배달의민족','요기요'],tag:['당근','번개장터'],brief:['사람인','잡코리아','원티드'],cap:['인프런','클래스101'],card:['토스','카카오뱅크']};
+const CATK={'쇼핑':'bag','여행':'suit','생활':'home','문화':'play','취업·교육':'cap','금융':'card','커뮤니티':'chat','기타':'globe'};
+const BREACH={
+'쿠팡':[{d:'2025-11',lv:'leak',t:'고객 계정 약 3,370만 개 정보 무단 유출',i:'이름·이메일·전화번호·배송지 주소·일부 주문정보 (회사 발표: 결제·로그인 정보는 제외)',u:'https://www.cio.com/article/4098352/'}],
+'인터파크':[{d:'2016-07',lv:'leak',t:'해킹으로 회원 약 1,030만 명 정보 유출',i:'아이디·비밀번호·이름·이메일·전화번호 등, 과징금 약 45억 원',u:'https://m.boannews.com/html/detail.html?idx=51322'},{d:'2023',lv:'leak',t:'크리덴셜 스터핑으로 약 78만 건 탈취',i:'이메일·생년월일·전화번호·주소 등, 과징금 약 10억 원',u:'https://m.boannews.com/html/detail.html?idx=137965'},{d:'2026-10',lv:'leak',t:'구 인터파크투어 국내숙소 예약 고객 정보 유출',i:'2026.2.15~9.8 예약분의 회원ID·전화번호·이메일·예약내역 (규모 미공개)',u:'https://byline.network/2026/10/26_2918273-4/'}],
+'하나투어':[{d:'2017-10',lv:'leak',t:'해킹으로 고객 약 46만 명 정보 유출',i:'이름·연락처·주소·여권번호 등',u:'https://www.ytn.co.kr/_ln/0103_202002122103147356'}],
+'모두투어':[{d:'2024-09',lv:'leak',t:'회원·비회원 약 306만 명 정보 유출',i:'이름·생년월일·휴대전화번호 등, 과징금·과태료 약 7.5억 원',u:'https://biz.sbs.co.kr/amp/article/20000222474'}],
+'여기어때':[{d:'2017-03',lv:'leak',t:'해킹으로 약 99만 건 정보 유출',i:'예약정보·휴대전화번호·이메일 등, 이용자에게 협박성 문자 발송 피해',u:'https://www.busan.com/view/busan/view.php?code=20170426000133'}],
+'야놀자':[{d:'2019-03',lv:'leak',t:'야놀자펜션 앱 이용자 약 7만 명 정보 유출',i:'2021년에도 클라우드 관리 소홀로 약 5.2만 건 유출',u:'https://m.boannews.com/html/detail.html?idx=137965'}],
+'29CM':[{d:'2026-08',lv:'leak',t:'고객 개인정보 약 16만 건 유출',i:'이름·이메일·휴대전화번호·배송정보 (회사 발표: 결제·계정정보는 제외)',u:'https://biz.sbs.co.kr/amp/article/20000331751'}],
+'무신사':[{d:'2026-09',lv:'related',t:'운영사가 같은 29CM 고객정보 유출에 이어 입점사 관계자 정보 유출 신고',i:'무신사 스토어 고객 정보 유출로 확인된 내용은 아니에요',u:'https://www.huffingtonpost.kr/article/260875'}],
+'대한항공':[{d:'2025-12',lv:'related',t:'협력사(KC&D) 해킹으로 임직원 정보 약 3만 건 유출',i:'고객 정보는 침해되지 않은 것으로 파악',u:'https://www.sidae.com/article/2025122909295863232'},{d:'2026-10',lv:'leak',t:'수탁사(아마데우스) 시스템을 통해 일부 고객 예약번호 등 유출',i:'아시아나항공도 같은 시스템으로 함께 피해',u:'https://zdnet.co.kr/view/?no=20261024111553'}],
+'아시아나항공':[{d:'2026-10',lv:'leak',t:'수탁사(아마데우스) 시스템을 통해 일부 고객 정보 유출',i:'대한항공과 함께 쓰는 시스템에서 발생',u:'https://zdnet.co.kr/view/?no=20261024111553'}],
+'예스24':[{d:'2025-06',lv:'incident',t:'랜섬웨어 공격으로 전 서비스 중단',i:'개인정보위가 유출 조사에 착수했고, 회사는 유출 정황이 확인되지 않았다고 발표',u:'https://m.boannews.com/html/detail.html?idx=137621'}],
+'알라딘':[{d:'2023-05',lv:'incident',t:'해킹으로 판매용 전자책 파일 대량 유출',i:'회원 개인정보가 아닌 전자책 파일 유출',u:'https://m.boannews.com/html/detail.html?idx=118290'}],
+'티빙':[{d:'2025-12',lv:'incident',t:'크리덴셜 스터핑 공격 탐지, 비밀번호 변경 권고',i:'회사 공지 기준 유출은 없음. 다른 곳에서 새어 나간 비밀번호로 로그인 시도',u:'https://m.boannews.com/html/detail.html?idx=141091'}]};
+const LVN={leak:'고객 정보 유출',related:'관련 사고',incident:'보안 사고'};
+const LVR={leak:3,related:2,incident:1};
+const brOf=s=>(BREACH[s]||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));
+const brTop=s=>{const L=brOf(s);if(!L.length)return null;const w=L.reduce((m,x)=>LVR[x.lv]>LVR[m.lv]?x:m,L[0]);return{latest:L[0],lv:w.lv,all:L}};
+const fd=d=>d.replace('-','.');
+const kindOf=(s,cat)=>{for(const k in KIND)if(KIND[k].includes(s))return k;const l=(s||'').toLowerCase();if(/항공|air/.test(l))return'plane';if(/호텔|스테이|숙소|hotel|stay/.test(l))return'bed';if(/영화|시네마|cinema/.test(l))return'film';if(/책|문고|북|book/.test(l))return'book';if(/배달|푸드|food/.test(l))return'food';if(/뮤직|music/.test(l))return'music';return CATK[cat]||'globe'};
+const mono=s=>{s=(s||'?').trim();const m=s.match(/^[A-Za-z0-9]{1,2}/);return m?m[0].toUpperCase():s[0]};
+const ico=(site,sz,cat)=>{const im=S.icons?.[site];const st=sz?`--s:${sz}px;`:'';if(im)return`<img class="ico" style="${st}" src="${esc(im)}" alt="">`;cat=cat||catOf(site);const c=CATC[cat]||CATC['기타'];return`<span class="ico" style="${st}--c:${c}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${GL[kindOf(site,cat)]}"/></svg><b>${esc(mono(site))}</b></span>`};
+const icoB=(site,sz,cat)=>{const b=brTop(site);const i=ico(site,sz,cat);return b&&b.lv!=='incident'?`<span class="icw" title="유출 이력 있음">${i}<i class="bx">!</i></span>`:i};
+const loginOf=a=>a.social?`<span class="tag">${esc(a.social)} 간편로그인</span>${a.loginId?' '+esc(a.loginId):''}`:esc(a.loginId||'—');
+$('#fcat').innerHTML='<option value="">분류 전체</option>'+CATLIST.map(c=>`<option>${c}</option>`).join('');
+['#fq','#fcat','#fsoc'].forEach(s=>$(s).addEventListener('input',renderTable));
+function renderDash(){
+ const A=S.accounts,st=A.map(status);
+ const lk=A.filter(a=>{const b=brTop(a.site);return b&&b.lv!=='incident'}).length;const soc=A.filter(a=>a.social).length,bad=st.filter(s=>s.c==='st-bad').length,warn=st.filter(s=>s.c==='st-warn').length;
+ $('#dashTitle').textContent=A.length?(bad+warn?`${A.length}곳 중 ${bad+warn}곳이 본인인증을 부를지도 몰라요`:`${A.length}곳 모두 건강해요`):'아직 등록된 계정이 없어요';
+ $('#stats').innerHTML=[['','전체 계정',A.length,'st-all'],['leak','유출 이력 사이트',lk,'st-leak'],['soc','소셜 간편로그인',soc,'st-soc'],['warn','휴면 임박 (300일+)',warn,'st-warn2'],['bad','휴면계정 (1년+)',bad,'st-bad2']].map(x=>`<button class="${x[3]}" data-flt="${x[0]}" aria-pressed="${FLT===x[0]}"><span class="small mut">${x[1]}</span><strong>${x[2]}</strong><em>${FLT===x[0]?'보는 중':'눌러서 목록 보기'}</em></button>`).join('');
+ const risk=A.map((a,i)=>({a,s:st[i]})).filter(x=>x.s.c!=='st-ok').sort((x,y)=>y.s.d-x.s.d);
+ $('#leakBox').innerHTML=leakHTML(A);
+ $('#alertBox').innerHTML=risk.length?`<h3 style="font-size:20px;margin-bottom:10px">인증 피로 미리 알림</h3><div class="alerts">${risk.map(({a,s})=>`<div class="alert ${s.c==='st-warn'?'warn':''}">${icoB(a.site,0,a.cat)}<span><strong>${esc(a.site)}</strong> · ${s.d}일째 접속 안 함. ${s.c==='st-bad'?'휴면계정으로 바뀌었을 수 있어요. 로그인 전에 본인인증 수단을 준비하세요.':`${365-s.d}일 뒤 휴면 전환될 수 있어요. 미리 한 번 로그인해 두면 인증을 피할 수 있어요.`}</span><button class="sm" data-touch="${a.id}">오늘 로그인함</button></div>`).join('')}</div>`:'';
+ renderTable();
+ $('#siteList').innerHTML=[...new Set([...A.map(a=>a.site),...SITES.map(s=>s[0])])].map(s=>`<option value="${esc(s)}">`).join('');
+}
+function leakHTML(A){
+ const L=A.map(a=>({a,b:brTop(a.site)})).filter(x=>x.b).sort((x,y)=>LVR[y.b.lv]-LVR[x.b.lv]||y.b.latest.d.localeCompare(x.b.latest.d));
+ if(!L.length)return'';
+ return`<div class="leakHead"><h3 style="font-size:20px">유출 사고가 있었던 내 계정</h3><span class="small mut">언론 보도·회사 공지 기준, 2026년 12월까지 확인한 주요 사건이에요. 모든 사건이 담긴 건 아니에요.</span></div><div class="leaks">${L.map(({a,b})=>{const l=b.latest;
+  const reuse=a.pw?A.filter(x=>x!==a&&x.pw&&x.pw===a.pw).length:0;
+  const changed=a.pwChanged&&a.pwChanged>=l.d;
+  let adv,cls='';
+  if(b.lv==='incident'){adv='고객 개인정보 유출은 확인되지 않았어요. 다만 같은 비밀번호를 다른 곳에도 쓴다면 바꿔 두면 좋아요.';cls='soft'}
+  else if(a.social){adv=`${a.social} 간편로그인 계정이라 이 사이트 비밀번호는 없어요. 대신 이 사이트를 사칭한 문자·전화·메일을 조심하세요.`;cls='soft'}
+  else if(changed){adv=`✓ 사고가 알려진 뒤(${a.pwChanged}) 비밀번호를 바꿨어요.`;cls='ok'}
+  else adv=`사고가 알려진 뒤 비밀번호를 바꾼 기록이 없어요. 지금 바꾸고, 같은 비밀번호를 쓰는 다른 사이트도 함께 바꾸세요.${reuse?` 이 비밀번호를 쓰는 계정이 ${reuse}곳 더 있어요.`:''}`;
+  return`<div class="bcard ${b.lv}">${icoB(a.site,48,a.cat)}<div><strong>${esc(a.site)}</strong> <span class="btag ${b.lv}">${LVN[l.lv]} · ${fd(l.d)}</span><p>${esc(l.t)}. <span class="mut small">${esc(l.i)}</span></p><p class="adv ${cls}">${esc(adv)}</p><details><summary>사건 기록 ${b.all.length}건과 출처</summary><ul>${b.all.map(x=>`<li><strong>${fd(x.d)}</strong> ${esc(LVN[x.lv])} · ${esc(x.t)} <a href="${esc(x.u)}" target="_blank" rel="noopener">출처</a></li>`).join('')}</ul></details></div>${!a.social&&b.lv!=='incident'&&!changed?`<button class="sm pri" data-pwdone="${a.id}">비번 바꿨어요</button>`:''}</div>`}).join('')}</div>`}
+const FLTN={leak:'유출 이력 사이트',soc:'소셜 간편로그인',warn:'휴면 임박 (300일+)',bad:'휴면계정 (1년+)'};
+let FLT='';
+const fltOk=a=>!FLT||(FLT==='leak'?(b=>b&&b.lv!=='incident')(brTop(a.site)):FLT==='soc'?!!a.social:FLT==='warn'?status(a).c==='st-warn':status(a).c==='st-bad');
+function renderTable(){
+ const q=$('#fq').value.trim().toLowerCase(),c=$('#fcat').value,so=$('#fsoc').value;
+ const L=S.accounts.filter(a=>(!q||[a.site,a.loginId,a.memo,a.social].join(' ').toLowerCase().includes(q))&&(!c||a.cat===c)&&(!so||(so==='__id'?!a.social:a.social===so))&&fltOk(a)).sort((x,y)=>(y.join||'').localeCompare(x.join||''));
+ if(!S.accounts.length){$('#tableBox').innerHTML=`<div class="panel empty"><p>메일·문자를 붙여 넣어 한 번에 모으거나, 직접 추가해 보세요.</p><div class="row" style="justify-content:center"><button class="pri" data-go="collect">가입 내역 수집하러 가기</button><button id="loadSample">예시 데이터 넣어 보기</button></div></div>`;$('#loadSample').onclick=()=>{S.accounts=sample().accounts;if(!S.bases.length)S.bases=['sunny0915'];save();renderAll();toast('예시 계정 10개를 넣었어요')};return}
+ $('#tableBox').innerHTML=(FLT?`<div class="row" style="padding:10px 0 4px"><span class="tag" style="background:var(--lav);font-size:14px;padding:6px 12px">${FLTN[FLT]} ${L.length}곳만 보는 중</span><button class="sm" data-flt="">전체 보기</button></div>`:'')+`<table class="stack"><thead><tr><th>사이트</th><th>분류</th><th>로그인</th><th>가입일</th><th>마지막 접속</th><th>상태</th><th></th></tr></thead><tbody>${L.map(a=>{const s=status(a);return`<tr><td class="site"><div class="sname">${icoB(a.site,38,a.cat)}<div>${esc(a.site)}${(b=>b?`<span class="btag ${b.lv}">${b.lv==='incident'?'보안 사고':'유출 이력'} ${b.latest.d.slice(0,4)}</span>`:'')(brTop(a.site))}${a.memo?`<div class="small mut" style="font-weight:400">${esc(a.memo)}</div>`:''}</div></div></td><td>${esc(a.cat)}</td><td>${loginOf(a)}</td><td>${esc(a.join||'')}</td><td>${esc(a.last||'')}</td><td class="${s.c}">${s.t}</td><td><button class="sm" data-edit="${a.id}">열기</button></td></tr>`}).join('')}</tbody></table>${L.length?'':'<p class="mut">조건에 맞는 계정이 없어요.</p>'}`;
+}
+document.addEventListener('click',e=>{const f=e.target.closest('[data-flt]');if(f){const v=f.dataset.flt;FLT=(FLT===v&&v)?'':v;renderDash();$('#tableBox').scrollIntoView({behavior:'smooth',block:'start'});return}
+ const t=e.target.closest('[data-edit],[data-touch],[data-go],[data-pwdone]');if(!t)return;
+ if(t.dataset.edit)editAcct(t.dataset.edit);
+ if(t.dataset.touch){const a=S.accounts.find(x=>x.id===t.dataset.touch);a.last=today();save();renderDash();toast(`${a.site} 접속일을 오늘로 바꿨어요`)}
+ if(t.dataset.go)show(t.dataset.go);
+ if(t.dataset.pwdone){const a=S.accounts.find(x=>x.id===t.dataset.pwdone);a.pwChanged=today();save();renderDash();toast(`${a.site} 비밀번호 변경을 기록했어요`)}});
+$('#addBtn').addEventListener('click',()=>editAcct(null));
+
+function editAcct(id){
+ const a=id?S.accounts.find(x=>x.id===id):{id:uid(),pwChanged:'',site:'',cat:'기타',loginId:'',social:'',join:today(),last:today(),url:'',pw:'',pwNote:'',ruleText:'',memo:''};
+ $('#mbox').innerHTML=`<div class="sname" style="margin-bottom:6px"><span id="e_ico">${ico(a.site||'?',52,a.cat)}</span><h3 style="font-size:24px">${id?esc(a.site)+' 계정':'새 계정'}</h3></div>
+ <div class="row small" style="margin-bottom:4px"><label class="chip" style="margin:0;display:inline-flex;align-items:center;cursor:pointer;color:var(--ink)">아이콘 이미지 바꾸기<input type="file" id="e_img" accept="image/*" hidden></label><button type="button" class="chip" id="e_imgrm">기본 아이콘으로</button></div>
+ <form id="af"><div class="f2">
+ <div><label for="e_site">사이트</label><input id="e_site" list="siteList" required value="${esc(a.site)}"></div>
+ <div><label for="e_cat">분류</label><select id="e_cat">${CATLIST.map(c=>`<option ${c===a.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+ <div><label for="e_id">아이디</label><input id="e_id" value="${esc(a.loginId)}" autocomplete="off"></div>
+ <div><label for="e_soc">로그인 방식</label><select id="e_soc"><option value="">아이디·비밀번호</option>${['카카오','네이버','구글','애플'].map(s=>`<option ${s===a.social?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div><label for="e_join">가입일</label><input id="e_join" type="date" value="${esc(a.join)}"></div>
+ <div><label for="e_last">마지막 접속일</label><input id="e_last" type="date" value="${esc(a.last)}"></div>
+ </div>
+ <label for="e_pw">비밀번호 (선택, 암호화 저장)</label><div class="row"><input id="e_pw" type="password" value="${esc(a.pw)}" autocomplete="off" style="flex:1;width:auto"><button type="button" class="sm" id="e_eye">보기</button></div>
+ ${(b=>b?`<div class="bcard ${b.lv}" style="grid-template-columns:minmax(0,1fr);margin-top:12px;padding:14px"><div><span class="btag ${b.lv}" style="margin:0">${LVN[b.latest.lv]} · ${fd(b.latest.d)}</span><p class="small">${esc(b.latest.t)}</p></div></div>`:'')(brTop(a.site))}
+ <label for="e_pwc">비밀번호 마지막 변경일</label><input id="e_pwc" type="date" value="${esc(a.pwChanged||'')}">
+ <label for="e_note">비밀번호 힌트 · 변형 방식 (비밀번호 대신 이것만 적어도 돼요)</label><input id="e_note" value="${esc(a.pwNote)}" placeholder="예) 기본 패턴 + 첫 글자 대문자 + !">
+ <label for="e_rule">이 사이트의 비밀번호 규칙</label><input id="e_rule" value="${esc(a.ruleText)}">
+ <label for="e_memo">메모 (무엇 때문에 가입했는지 적으면 검색이 쉬워져요)</label><input id="e_memo" value="${esc(a.memo)}">
+ <div class="row" style="margin-top:18px"><button class="pri">저장</button><button type="button" id="e_cancel">닫기</button>${id?'<button type="button" id="e_del" style="margin-left:auto;color:var(--red)">삭제</button>':''}</div></form>`;
+ $('#modal').hidden=false;$('#e_site').focus();
+ $('#e_eye').onclick=()=>{const i=$('#e_pw');i.type=i.type==='password'?'text':'password'};
+ $('#e_site').addEventListener('change',()=>{$('#e_cat').value=catOf($('#e_site').value);pv()});
+ $('#e_cancel').onclick=closeM;
+ let newIco;
+ const pv=()=>{const s=$('#e_site').value.trim()||'?';const keep=S.icons?.[s];if(newIco!==undefined){S.icons=S.icons||{};const o=S.icons[s];if(newIco)S.icons[s]=newIco;else delete S.icons[s];$('#e_ico').innerHTML=ico(s,52,$('#e_cat').value);if(o)S.icons[s]=o;else delete S.icons[s]}else $('#e_ico').innerHTML=ico(s,52,$('#e_cat').value)};
+ $('#e_site').addEventListener('input',pv);$('#e_cat').addEventListener('change',pv);
+ $('#e_img').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');const m=Math.min(img.width,img.height);g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);newIco=c.toDataURL('image/png');URL.revokeObjectURL(img.src);pv()};img.src=URL.createObjectURL(f)};
+ $('#e_imgrm').onclick=()=>{newIco=null;pv()};
+ if(id)$('#e_del').onclick=()=>{if($('#e_del').dataset.sure){S.accounts=S.accounts.filter(x=>x.id!==id);save();closeM();renderDash();toast('삭제했어요')}else{$('#e_del').dataset.sure=1;$('#e_del').textContent='한 번 더 누르면 삭제'}};
+ $('#af').addEventListener('submit',e=>{e.preventDefault();const npw=$('#e_pw').value;let pwc=$('#e_pwc').value;if(npw&&npw!==a.pw&&pwc===(a.pwChanged||''))pwc=today();Object.assign(a,{pwChanged:pwc,site:$('#e_site').value.trim(),cat:$('#e_cat').value,loginId:$('#e_id').value.trim(),social:$('#e_soc').value,join:$('#e_join').value,last:$('#e_last').value,pw:$('#e_pw').value,pwNote:$('#e_note').value.trim(),ruleText:$('#e_rule').value.trim(),memo:$('#e_memo').value.trim()});if(newIco!==undefined){S.icons=S.icons||{};if(newIco)S.icons[a.site]=newIco;else delete S.icons[a.site]}if(!id)S.accounts.push(a);save();closeM();renderDash();toast('저장했어요')});
+}
+function closeM(){$('#modal').hidden=true}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+
+/* ---------- ① 가입 내역 파싱 ---------- */
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function pDate(t){let m;
+ if(m=t.match(/(20\d{2}|19\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/))return`${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+ if(m=t.match(/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{4})/i))return`${m[3]}-${pad(MON[m[2].toLowerCase()])}-${pad(m[1])}`;
+ if(m=t.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i))return`${m[3]}-${pad(MON[m[1].toLowerCase()])}-${pad(m[2])}`;
+ return null}
+function parseOne(t){
+ const f={};let m;
+ const s=findSite(t);
+ if(s)f.site=s[0];
+ else if(m=[...t.matchAll(/\[([^\]\n]{2,20})\]/g)].map(x=>x[1].trim()).find(x=>!/web\s*발신|광고|알림|안내/i.test(x)))f.site=m;
+ else if(m=t.match(/([가-힣A-Za-z0-9]{2,15})\s*(?:에\s*)?(?:회원\s*)?가입(?:을|이|해)/))f.site=m[1];
+ else if(m=t.match(/from:\s*"?([^<"\n]+?)"?\s*</i))f.site=m[1].trim();
+ else if(m=t.match(/@([a-z0-9-]+)\.(?:co|com|net|kr)/i))f.site=m[1];
+ if(m=t.match(/(?:아이디|가입\s*id|\bid\b|계정)\s*[:：]\s*([A-Za-z0-9._@*+\-]{3,40})/i))f.loginId=m[1];
+ else if(m=[...t.matchAll(/[\w.+\-]+@[\w\-]+\.[\w.]+/g)].map(x=>x[0]).find(x=>!/no-?reply|automated|help|cs@|support|info@|mailer|notice/i.test(x)))f.loginId=m;
+ else if(m=t.match(/([A-Za-z][A-Za-z0-9._*\-]{2,29})\s*님/))f.loginId=m[1];
+ f.join=pDate(t);
+ const so=SOC.find(x=>x[1].test(t));
+ if(so&&/간편|로그인|연동|계정으로|으로\s*가입|로\s*가입|sign\s*in|log\s*in|signed up with/i.test(t)&&f.site!=='카카오뱅크')f.social=so[0];
+ f.cat=catOf(f.site||'',t);
+ const found=['site','loginId','join'].filter(k=>f[k]).length+(f.social||f.loginId?1:0);
+ return{site:f.site||'',loginId:f.social&&!f.loginId?'':(f.loginId||''),join:f.join||'',joinGuess:!f.join,social:f.social||'',cat:f.cat,conf:Math.round(found/4*100)};
+}
+let parsed=[];
+$('#parseBtn').addEventListener('click',()=>{
+ const raw=$('#rawIn').value.trim();if(!raw)return toast('먼저 내용을 붙여 넣어 주세요');
+ const chunks=raw.split(/\n\s*-{3,}\s*\n|\n\s*\n\s*\n/).map(x=>x.trim()).filter(x=>x.length>8);
+ parsed=chunks.map(parseOne).map(p=>({...p,dup:S.accounts.some(a=>a.site===p.site&&(a.loginId||'')===(p.loginId||'')&&(a.social||'')===(p.social||''))}));
+ $('#parseOut').className='card';
+ $('#parseOut').innerHTML=`<h3 style="font-size:20px">${parsed.length}건에서 가입 내역을 찾았어요</h3><p class="small mut" style="margin:4px 0 8px">틀린 칸은 고친 뒤 추가하세요. 날짜를 못 찾은 건 오늘 날짜를 넣어 두었어요.</p>
+ <div class="scroll"><table class="prev"><thead><tr><th></th><th>사이트</th><th>아이디</th><th>가입일</th><th>소셜</th><th>확신도</th></tr></thead><tbody>${parsed.map((p,i)=>`<tr><td><input type="checkbox" data-i="${i}" ${p.dup?'':'checked'} style="width:auto;min-height:0" aria-label="선택"></td><td><input data-f="site" data-i="${i}" value="${esc(p.site)}" style="min-width:110px"></td><td><input data-f="loginId" data-i="${i}" value="${esc(p.loginId)}" placeholder="${p.social?'간편로그인':''}" style="min-width:120px"></td><td><input type="date" data-f="join" data-i="${i}" value="${esc(p.join||today())}"></td><td><select data-f="social" data-i="${i}" style="min-height:38px;padding:6px"><option value="">없음</option>${['카카오','네이버','구글','애플'].map(s=>`<option ${s===p.social?'selected':''}>${s}</option>`).join('')}</select></td><td class="conf ${p.conf>=75?'ok':p.conf>=50?'':'no'}">${p.dup?'이미 있음':p.conf+'%'}</td></tr>`).join('')}</tbody></table></div>
+ <button class="pri" id="addParsed" style="margin-top:12px">선택한 항목 대시보드에 추가</button>`;
+ $$('#parseOut [data-f]').forEach(el=>el.addEventListener('input',()=>{parsed[el.dataset.i][el.dataset.f]=el.value}));
+ $('#addParsed').onclick=()=>{let n=0;$$('#parseOut input[type=checkbox]').forEach(c=>{if(!c.checked)return;const p=parsed[c.dataset.i];if(!p.site)return;S.accounts.push({id:uid(),pwChanged:'',site:p.site,cat:catOf(p.site),loginId:p.loginId,social:p.social,join:p.join||today(),last:p.join||today(),url:'',pw:'',pwNote:'',ruleText:'',memo:''});n++});save();renderDash();toast(`${n}개 계정을 추가했어요`);if(n)show('dash')};
+});
+$('#sampleMsg').addEventListener('click',()=>{$('#rawIn').value=`From: 하나투어 <noreply@hanatour.com>
+Date: 2025-08-12
+제목: [하나투어] 회원가입을 진심으로 환영합니다
+아이디: sunny_trip 님, 하나투어 회원이 되신 것을 환영합니다.
+---
+[Web발신]
+[무신사] 카카오 계정으로 간편 가입이 완료되었습니다. 2024.09.03
+---
+안녕하세요, 고객님! 예스24 회원가입이 완료되었습니다.
+가입 ID : sunny0915
+가입일시 : 2023년 1월 20일 14:02
+---
+From: Airbnb <automated@airbnb.com>
+Date: Mon, 3 Mar 2025 09:12:00 +0900
+Welcome to Airbnb! Your account sunny.kim@example.com has been created. 구글로 로그인 연동됨
+---
+[Web발신]
+[제주항공] 리프레시포인트 회원 가입 완료. 회원번호 1234****  가입일 2025/11/02`;toast('예시 5건을 넣었어요 (가상 데이터)')});
+const loadFiles=async fs=>{let t='';for(const f of fs){t+=(t?'\n---\n':'')+(await f.text())}$('#rawIn').value=($('#rawIn').value?$('#rawIn').value+'\n---\n':'')+t;toast(`${fs.length}개 파일을 불러왔어요`)};
+$('#fileIn').addEventListener('change',e=>loadFiles([...e.target.files]));
+const dr=$('#drop');['dragenter','dragover'].forEach(v=>dr.addEventListener(v,e=>{e.preventDefault();dr.classList.add('on')}));['dragleave','drop'].forEach(v=>dr.addEventListener(v,()=>dr.classList.remove('on')));dr.addEventListener('drop',e=>{e.preventDefault();loadFiles([...e.dataTransfer.files])});
+
+/* ---------- ② 비밀번호 규칙 ---------- */
+const defRule=()=>({min:8,max:20,upper:false,lower:false,letter:true,digit:true,special:'opt',specials:'',types:0,noSeq:0,noRep:0,noId:false});
+function parseRule(t){
+ const r=defRule();if(!t.trim())return r;let m;
+ r.letter=false;r.digit=false;
+ if(m=t.match(/(\d+)\s*(?:자|글자)?\s*[~\-–]\s*(\d+)\s*(?:자|글자)/)){r.min=+m[1];r.max=+m[2]}
+ else{if(m=t.match(/(\d+)\s*(?:자|글자)\s*이상/))r.min=+m[1];if(m=t.match(/(\d+)\s*(?:자|글자)\s*이하/))r.max=+m[1];if(r.max<r.min)r.max=Math.max(r.min,32)}
+ if(m=t.match(/(\d)\s*(?:가지|종류|종)\s*이상/))r.types=+m[1];
+ const req=!r.types;
+ if(/대\s*\/?\s*소문자|대문자.{0,4}소문자/.test(t)&&req){r.upper=true;r.lower=true}
+ else{if(/대문자/.test(t)&&req&&!/소문자/.test(t))r.upper=true;if(/소문자/.test(t)&&req)r.lower=true}
+ if(/영문|알파벳|문자/.test(t)&&req)r.letter=true;
+ if(/숫자/.test(t)&&req)r.digit=true;
+ if(/특수\s*문자[^,.\n]{0,10}(불가|제외|사용\s*(할\s*수\s*)?없|안\s*됨|금지)/.test(t))r.special='no';
+ else if(/특수\s*문자/.test(t))r.special=req?'req':'opt';
+ if(m=t.match(/특수\s*문자\s*[\(（]([^)）]+)[\)）]/))r.specials=[...new Set(m[1].replace(/[\sA-Za-z0-9가-힣,]/g,''))].join('');
+ if(/연속/.test(t)){m=t.match(/(\d)\s*(?:자리|자|개|번)?\s*(?:이상)?\s*연속|연속[^\d\n]{0,8}(\d)/);r.noSeq=m?+(m[1]||m[2]):3}
+ if(/반복|동일\s*문자|같은\s*문자/.test(t)){m=t.match(/(\d)\s*(?:번|회|자|개)\s*(?:이상)?\s*(?:반복|동일|같은)/);r.noRep=m?+m[1]:3}
+ if(/아이디/.test(t))r.noId=true;
+ return r}
+const SPEC='!@#$%^&*';
+const isSpec=c=>/[^A-Za-z0-9]/.test(c);
+function hasSeq(p,n){if(!n)return false;const l=p.toLowerCase();for(let i=0;i+n<=l.length;i++){let up=true,dn=true;for(let j=1;j<n;j++){const a=l.charCodeAt(i+j-1),b=l.charCodeAt(i+j);const al=/[a-z0-9]/.test(l[i+j-1])&&/[a-z0-9]/.test(l[i+j])&&(/\d/.test(l[i+j-1])===/\d/.test(l[i+j]));if(!al||b-a!==1)up=false;if(!al||a-b!==1)dn=false}if(up||dn)return true}return false}
+const hasRep=(p,n)=>n?new RegExp(`(.)\\1{${n-1}}`).test(p):false;
+const types=p=>(/[A-Za-z]/.test(p)?1:0)+(/\d/.test(p)?1:0)+(/[^A-Za-z0-9]/.test(p)?1:0);
+function checks(p,r,id){const L=[[`${r.min}~${r.max}자`,p.length>=r.min&&p.length<=r.max]];
+ if(r.upper)L.push(['대문자',/[A-Z]/.test(p)]);if(r.lower)L.push(['소문자',/[a-z]/.test(p)]);
+ if(r.letter&&!r.upper&&!r.lower)L.push(['영문',/[A-Za-z]/.test(p)]);if(r.digit)L.push(['숫자',/\d/.test(p)]);
+ if(r.special==='req')L.push(['특수문자',/[^A-Za-z0-9]/.test(p)]);if(r.special==='no')L.push(['특수문자 없음',!/[^A-Za-z0-9]/.test(p)]);
+ if(r.specials&&r.special!=='no')L.push([`허용 특수문자(${r.specials})만`,[...p].filter(isSpec).every(c=>r.specials.includes(c))]);
+ if(r.types)L.push([`${r.types}종류 이상 조합`,types(p)>=r.types]);
+ if(r.noSeq)L.push([`연속 ${r.noSeq}자 없음`,!hasSeq(p,r.noSeq)]);if(r.noRep)L.push([`같은 문자 ${r.noRep}번 반복 없음`,!hasRep(p,r.noRep)]);
+ if(r.noId&&id)L.push(['아이디 미포함',!p.toLowerCase().includes(id.toLowerCase())]);return L}
+const valid=(p,r,id)=>checks(p,r,id).every(x=>x[1]);
+
+let RULE=defRule();
+const PRESETS=['8~16자 영문 대/소문자, 숫자, 특수문자를 조합해 주세요','10~20자, 영문·숫자·특수문자 중 2가지 이상 조합','6~12자 영문 소문자와 숫자 조합, 특수문자 사용 불가','8~15자 영문, 숫자, 특수문자(!@#$) 포함, 3자리 이상 연속된 숫자 불가, 아이디 포함 불가'];
+$('#rulePresets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-p="${i}">예시 ${i+1}</button>`).join('');
+$('#rulePresets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;$('#ruleTxt').value=PRESETS[b.dataset.p];RULE=parseRule($('#ruleTxt').value);renderRule();runCand()});
+$('#ruleTxt').addEventListener('input',()=>{RULE=parseRule($('#ruleTxt').value);renderRule();runCand()});
+$('#pwSite').addEventListener('change',()=>{const a=curAcct();if(a&&a.ruleText){$('#ruleTxt').value=a.ruleText;RULE=parseRule(a.ruleText);renderRule()}runCand()});
+const curAcct=()=>{const v=$('#pwSite').value.trim();return S.accounts.find(a=>a.site===v&&!a.social)||S.accounts.find(a=>a.site===v)};
+function renderRule(){const r=RULE;
+ $('#ruleForm').innerHTML=`<label>AI가 읽어 낸 규칙 (직접 고쳐도 돼요)</label><div class="nums">
+ <div><label for="r_min" style="margin:0">최소 길이</label><input id="r_min" type="number" min="1" max="64" value="${r.min}"></div>
+ <div><label for="r_max" style="margin:0">최대 길이</label><input id="r_max" type="number" min="1" max="128" value="${r.max}"></div>
+ <div><label for="r_sp" style="margin:0">특수문자</label><select id="r_sp"><option value="req" ${r.special==='req'?'selected':''}>필수</option><option value="opt" ${r.special==='opt'?'selected':''}>선택</option><option value="no" ${r.special==='no'?'selected':''}>불가</option></select></div>
+ <div><label for="r_ty" style="margin:0">최소 조합 종류</label><select id="r_ty">${[0,2,3].map(n=>`<option value="${n}" ${r.types==n?'selected':''}>${n?n+'종류':'없음'}</option>`).join('')}</select></div></div>
+ <div class="chk">${[['upper','대문자 필수'],['lower','소문자 필수'],['letter','영문 필수'],['digit','숫자 필수'],['noId','아이디 포함 금지']].map(([k,t])=>`<label><input type="checkbox" data-k="${k}" ${r[k]?'checked':''}>${t}</label>`).join('')}
+ <label><input type="checkbox" data-k="noSeq" ${r.noSeq?'checked':''}>연속 문자 금지</label><label><input type="checkbox" data-k="noRep" ${r.noRep?'checked':''}>같은 문자 반복 금지</label></div>
+ <label for="r_spc" style="margin-top:0">허용 특수문자 (비우면 모두)</label><input id="r_spc" value="${esc(r.specials)}" placeholder="예) !@#$">`;
+ const upd=()=>{RULE={...RULE,min:+$('#r_min').value||1,max:+$('#r_max').value||64,special:$('#r_sp').value,types:+$('#r_ty').value,specials:$('#r_spc').value.replace(/[A-Za-z0-9\s]/g,'')};$$('#ruleForm [data-k]').forEach(c=>{const k=c.dataset.k;RULE[k]=k==='noSeq'||k==='noRep'?(c.checked?(RULE[k]||3):0):c.checked});runCand()};
+ $$('#ruleForm input,#ruleForm select').forEach(el=>el.addEventListener('change',upd));
+}
+function renderPw(){
+ $('#baseList').innerHTML=S.bases.length?S.bases.map((b,i)=>`<div class="base"><code data-b="${i}">${'•'.repeat(Math.min(b.length,14))}</code><button class="sm" data-show="${i}">보기</button><button class="sm" data-rm="${i}" aria-label="삭제">삭제</button></div>`).join(''):'<p class="small mut">아직 없어요. 평소 가장 많이 쓰는 비밀번호의 뼈대를 넣어 주세요.</p>';
+ renderRule();runCand();
+}
+$('#baseList').addEventListener('click',e=>{const s=e.target.closest('[data-show]'),r=e.target.closest('[data-rm]');
+ if(s){const c=$(`[data-b="${s.dataset.show}"]`);const sh=c.dataset.on;c.textContent=sh?'•'.repeat(Math.min(S.bases[s.dataset.show].length,14)):S.bases[s.dataset.show];c.dataset.on=sh?'':'1';s.textContent=sh?'보기':'숨기기'}
+ if(r){S.bases.splice(+r.dataset.rm,1);save();renderPw()}});
+$('#baseAdd').addEventListener('click',()=>{const v=$('#baseIn').value.trim();if(!v)return;if(!S.bases.includes(v))S.bases.push(v);$('#baseIn').value='';save();renderPw();toast('패턴을 암호화해 저장했어요')});
+
+const CASES=[['',s=>s],['첫 글자 대문자',s=>s.replace(/[a-z]/,c=>c.toUpperCase())],['모두 소문자',s=>s.toLowerCase()],['모두 대문자',s=>s.toUpperCase()]];
+const SUF=['','!','@','#','*','!!','!@','^^','$','~','1','!1','@1','0'];
+const PRE=['','!'];
+function candidates(r,id){
+ const out=new Map();
+ S.bases.forEach((b,bi)=>{
+  for(const[cn,cf]of CASES)for(const p of PRE)for(const s of SUF)for(const tr of [0,1]){
+   let core=cf(b);if(r.special==='no'){core=core.replace(/[^A-Za-z0-9]/g,'');if(p||/[^A-Za-z0-9]/.test(s))continue}
+   let pw=p+core+s;if(tr){if(pw.length<=r.max)continue;pw=pw.slice(0,r.max)}
+   if(out.has(pw)||!valid(pw,r,id))continue;
+   const parts=[cn&&'c:'+cn,p&&'p:'+p,s&&'s:'+s,tr&&'t'].filter(Boolean);
+   const learned=parts.reduce((n,k)=>n+(S.learn[k]||0),0);
+   const cost=(cn?1:0)+(p?1.2:0)+s.length*.7+(tr?2:0)+bi*.3-learned*1.5;
+   const desc=[S.bases.length>1?`패턴 ${bi+1}`:'기본 패턴',cn,p&&`앞에 ${p}`,s&&`뒤에 ${s}`,tr&&`${r.max}자로 자름`].filter(Boolean).join(' + ');
+   out.set(pw,{pw,cost,desc,parts,learned});
+  }});
+ return[...out.values()].sort((a,b)=>a.cost-b.cost).slice(0,8)}
+function runCand(){
+ const a=curAcct(),id=a?.loginId||'';
+ if(!S.bases.length){$('#candOut').innerHTML='<p class="small mut">왼쪽에 기본 패턴을 먼저 등록해 주세요.</p>';return}
+ if(a?.social){$('#candOut').innerHTML=`<p><strong>${esc(a.site)}</strong>은 <strong>${esc(a.social)} 간편로그인</strong>으로 가입했어요. 비밀번호 대신 ${esc(a.social)} 로그인 버튼을 누르세요.</p>`;return}
+ const C=candidates(RULE,id);
+ $('#candOut').innerHTML=(a?.pwNote?`<p class="small">저장된 힌트: <strong>${esc(a.pwNote)}</strong></p>`:'')+(C.length?C.map((c,i)=>`<div class="cand"><code>${i+1}. <span class="m" data-pw="${esc(c.pw)}">${esc(c.pw.slice(0,2))}${'•'.repeat(Math.max(c.pw.length-2,0))}</span></code><span class="d">${esc(c.desc)}${c.learned?' · 학습됨':''}</span><span class="acts"><button class="sm" data-reveal="${i}">보기</button><button class="sm sec" data-hit="${i}">이걸로 성공</button></span></div>`).join(''):'<p class="small mut">이 규칙을 통과하는 변형이 없어요. 규칙을 확인하거나 패턴을 추가해 보세요.</p>');
+ $('#candOut').onclick=e=>{const v=e.target.closest('[data-reveal]'),h=e.target.closest('[data-hit]');
+  if(v){const m=$$('#candOut .m')[v.dataset.reveal];m.textContent=m.textContent.includes('•')?m.dataset.pw:m.dataset.pw.slice(0,2)+'•'.repeat(m.dataset.pw.length-2)}
+  if(h){const c=C[h.dataset.hit];c.parts.forEach(k=>S.learn[k]=(S.learn[k]||0)+1);const ac=curAcct();if(ac){ac.pwNote=c.desc;ac.ruleText=$('#ruleTxt').value||ac.ruleText;ac.last=today()}save();toast(ac?`학습했어요. ${ac.site}에 변형 방식을 기록했어요`:'변형 방식을 학습했어요');runCand();renderDash()}};
+}
+function siteTag(site){const s=SITES.find(x=>x[0]===site);if(s)return s[3];const l=(site||'').replace(/[^A-Za-z]/g,'').toLowerCase();return l.length>=2?l.slice(0,2):String.fromCharCode(97+rnd(26))+String.fromCharCode(97+rnd(26))}
+function fromBase(base,r,site,id){
+ const steps=[];let core=base;
+ if(r.special==='no'){core=core.replace(/[^A-Za-z0-9]/g,'')}
+ if(r.upper&&!/[A-Z]/.test(core)){core=core.replace(/[a-z]/,c=>c.toUpperCase());steps.push('첫 글자 대문자')}
+ const sp=r.special==='no'?'':(r.specials||SPEC)[rnd((r.specials||SPEC).length)];
+ let tag=siteTag(site);if(r.upper&&!r.lower&&!/[a-z]/.test(core)&&false)tag=tag.toUpperCase();
+ let tail=(r.special==='req'||(r.special==='opt'&&r.types>=3)||(r.special==='opt'&&!/[^A-Za-z0-9]/.test(core)&&r.types>=2&&types(core)<2))?sp+tag:(r.special==='no'?tag:sp+tag);
+ steps.push(`뒤에 ${tail[0]&&isSpec(tail[0])?'특수문자 '+tail[0]+' + ':''}사이트 표식 "${tag}"`);
+ if(r.digit&&!/\d/.test(core+tail)){tail+=String(rnd(10))+String(rnd(10));steps.push('숫자 2개')}
+ let pw=core+tail;
+ if(pw.length>r.max){core=core.slice(0,Math.max(r.max-tail.length,3));pw=(core+tail).slice(0,r.max);steps.push(`${r.max}자에 맞게 줄임`)}
+ let g=0;while(pw.length<r.min&&g++<40){let d=String(rnd(10));pw+=d}
+ if(pw.length>base.length+tail.length)steps.push('최소 길이만큼 숫자 덧붙임');
+ for(let k=0;k<6&&(hasSeq(pw,r.noSeq)||hasRep(pw,r.noRep));k++){const n=r.noSeq||r.noRep;for(let i=0;i+n<=pw.length;i++){const w=pw.slice(i,i+n);if(hasSeq(w,r.noSeq)||hasRep(w,r.noRep)){pw=pw.slice(0,i+1)+(sp||tag[0])+pw.slice(i+1);steps.push('연속·반복 구간 끊기');break}}if(pw.length>r.max)pw=pw.slice(0,r.max)}
+ return valid(pw,r,id)?{pw,steps}:null}
+function randomPw(r,id){const U='ABCDEFGHJKLMNPQRSTUVWXYZ',Lw='abcdefghijkmnopqrstuvwxyz',D='23456789',P=r.specials||SPEC;
+ const pool=Lw+U+D+(r.special==='no'?'':P);const len=Math.min(Math.max(16,r.min),r.max);
+ for(let t=0;t<500;t++){let a=[];if(r.upper||!r.lower)a.push(U[rnd(U.length)]);a.push(Lw[rnd(Lw.length)]);a.push(D[rnd(D.length)]);if(r.special!=='no')a.push(P[rnd(P.length)]);while(a.length<len)a.push(pool[rnd(pool.length)]);for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}const p=a.join('').slice(0,len);if(valid(p,r,id))return p}return null}
+function showGen(pw,steps){const a=curAcct(),id=a?.loginId||'';
+ if(!pw){$('#genOut').innerHTML='<p class="no">이 규칙으로는 만들 수 없어요. 최소·최대 길이를 확인해 주세요.</p>';return}
+ $('#genOut').className='';
+ $('#genOut').innerHTML=`<div class="big">${esc(pw)}</div><p class="small mut" style="margin:8px 0">${esc(steps.join(' → '))}</p><div class="chk">${checks(pw,RULE,id).map(([t,o])=>`<span class="${o?'ok':'no'}">${o?'✓':'✗'} ${esc(t)}</span>`).join('')}</div><div class="row"><button class="sm sec" id="gCopy">복사</button>${a&&!a.social?`<button class="sm" id="gSave">${esc(a.site)} 계정에 저장</button>`:''}</div>`;
+ $('#gCopy').onclick=()=>copy(pw);
+ if($('#gSave'))$('#gSave').onclick=()=>{a.pw=pw;a.pwChanged=today();a.pwNote=steps.join(' + ');a.ruleText=$('#ruleTxt').value||a.ruleText;save();toast('암호화해 저장했어요')};
+}
+$('#genBtn').addEventListener('click',()=>{if(!S.bases.length)return toast('기본 패턴을 먼저 등록해 주세요');const a=curAcct();const r=fromBase(S.bases[0],RULE,$('#pwSite').value.trim(),a?.loginId||'');if(r)showGen(r.pw,['기본 패턴',...r.steps]);else showGen(randomPw(RULE,a?.loginId||''),['패턴으로는 규칙을 맞출 수 없어 랜덤으로 생성'])});
+$('#rndBtn').addEventListener('click',()=>{const a=curAcct();showGen(randomPw(RULE,a?.loginId||''),['완전 랜덤 (가장 안전)'])});
+
+/* ---------- ③ 자연어 검색 ---------- */
+const ASKS=['작년에 비행기 표 예매할 때 가입했던 여행사 아이디 뭐였지?','카카오톡으로 간편 로그인했던 쇼핑몰 찾아줘','개인정보 유출됐던 사이트 알려줘','곧 휴면 될 계정 알려줘','책 사려고 가입한 사이트','네이버로 가입한 숙소 앱'];
+function renderAskChips(){$('#askChips').innerHTML=ASKS.map((q,i)=>`<button class="chip" data-q="${i}">${esc(q)}</button>`).join('');if(!$('#chat').children.length)$('#chat').innerHTML=`<div class="a">무엇이든 기억나는 대로 물어보세요. 등록된 계정 ${S.accounts.length}개 안에서 찾아 드려요.</div>`}
+$('#askChips').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(ASKS[b.dataset.q])});
+$('#askForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#askIn').value.trim();if(v){ask(v);$('#askIn').value=''}});
+const STOP=['뭐였지','뭐지','찾아줘','찾아','알려줘','가입했던','가입한','가입','했던','할때','때','아이디','비밀번호','비번','사이트','계정','어디','거','것','좀','내가','나','그','그때','에서','했던거','앱','로그인','간편','으로','로'];
+function understand(q){
+ const y=new Date().getFullYear(),c={},l=q.toLowerCase();let m;
+ if(/재작년/.test(q))c.year=y-2;else if(/작년|지난\s*해|지난해/.test(q))c.year=y-1;else if(/올해|금년|이번\s*해/.test(q))c.year=y;
+ if(m=q.match(/(20\d{2})\s*년/))c.year=+m[1];if(m=q.match(/(\d+)\s*년\s*전/))c.year=y-+m[1];
+ if(m=q.match(/(\d{1,2})\s*월/))c.month=+m[1];
+ if(/최근|요즘|얼마\s*전/.test(q))c.recent=true;
+ for(const[n,re]of SOC)if(re.test(q))c.social=n;
+ if(!c.social&&/소셜|간편\s*로그인|간편\s*가입/.test(q))c.social='*';
+ const cs={};for(const k of CATLIST)for(const w of CATS[k])if(l.includes(w))cs[k]=(cs[k]||0)+(w.length>1?2:1);
+ const top=Object.entries(cs).sort((a,b)=>b[1]-a[1])[0];if(top)c.cat=top[0];
+ if(/휴면|오래|안\s*쓴|안\s*들어간|접속\s*안|미접속|잠긴|잠길|본인\s*인증/.test(q))c.dormant=true;
+ c.breach=/유출|해킹|털린|털렸|사고/.test(q);
+ c.want=/비밀번호|비번/.test(q)?'pw':/언제/.test(q)?'date':'id';
+ c.name=S.accounts.find(a=>l.includes(a.site.toLowerCase()))?.site||findSite(q)?.[0];
+ c.tokens=q.replace(/[?.!,~]/g,' ').split(/\s+/).map(w=>w.replace(/(을|를|이|가|은|는|에|에서|으로|로|할|하려고|사려고|때|했던|한)$/,'')).filter(w=>w.length>=2&&!STOP.includes(w)&&!Object.values(CATS).flat().includes(w));
+ return c}
+function ask(q){
+ const c=understand(q);const y=new Date().getFullYear();
+ const why=[c.year&&`${c.year}년${c.month?' '+c.month+'월':''} 가입`,!c.year&&c.month&&`${c.month}월 가입`,c.recent&&'최근 가입',c.cat&&`분류: ${c.cat}`,c.social&&(c.social==='*'?'소셜 로그인':`${c.social} 로그인`),c.name&&`사이트: ${c.name}`,c.dormant&&'휴면 위험',c.breach&&'유출 이력',c.tokens.length&&`단서: ${c.tokens.join(', ')}`].filter(Boolean);
+ let R=S.accounts.map(a=>{let s=0,hard=true;const jy=+(a.join||'').slice(0,4),jm=+(a.join||'').slice(5,7);
+  if(c.name){if(a.site===c.name)s+=10;else hard=false}
+  if(c.year){if(jy===c.year)s+=4;else if(Math.abs(jy-c.year)===1)s+=1;else hard=false}
+  if(c.month&&jm===c.month)s+=2;
+  if(c.recent){const d=daysSince(a.join);if(d!=null&&d<=120)s+=4;else hard=false}
+  if(c.cat){if(a.cat===c.cat)s+=4;else hard=false}
+  if(c.social){if(c.social==='*'?a.social:a.social===c.social)s+=5;else hard=false}
+  if(c.breach){const b=brTop(a.site);if(b)s+=5+LVR[b.lv]+(+b.latest.d.slice(0,4)-2000)/100;else hard=false}
+  if(c.dormant){const st=status(a);if(st.c!=='st-ok')s+=5+st.d/100;else hard=false}
+  for(const t of c.tokens)if([a.memo,a.site,a.loginId].join(' ').toLowerCase().includes(t.toLowerCase()))s+=3;
+  return{a,s,hard}}).filter(x=>x.s>0);
+ const exact=R.filter(x=>x.hard);const list=(exact.length?exact:R).sort((a,b)=>b.s-a.s).slice(0,5);
+ const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);if(c<0xac00||c>0xd7a3)return w+(/[0-9lmnr]$/i.test(w)?a:b);return w+((c-0xac00)%28?a:b)};
+ const yName=c.year===y-1?`작년(${c.year}년)`:c.year===y-2?`재작년(${c.year}년)`:c.year?`${c.year}년`:'';
+ let ans;
+ if(!S.accounts.length)ans='아직 등록된 계정이 없어요. ① 가입 내역 수집에서 먼저 모아 주세요.';
+ else if(!list.length)ans='조건에 맞는 계정을 찾지 못했어요. 가입 시기나 용도를 조금 다르게 말해 보세요.';
+ else{const b=list[0].a;const lead=c.breach?`유출·보안 사고 이력이 있는 계정 ${list.length}곳이에요. 가장 주의할 곳은 ${jo(b.site,'이에요','예요')} (${LVN[brTop(b.site).lv]}, ${fd(brTop(b.site).latest.d)}). 대시보드에서 비밀번호 변경 여부를 확인하세요.`:c.dormant?`휴면 위험 계정 ${list.length}곳이에요. 가장 오래된 건 ${b.site} (${status(b).d}일 미접속)예요.`:
+  `${yName?yName+'에 ':''}${c.cat?c.cat+' 분류로 ':''}가입한 계정 중 ${exact.length?'조건에 딱 맞는':'가장 비슷한'} 곳은 ${jo(b.site,'이에요','예요')}. `+(b.social?`${b.social} 간편로그인으로 가입했어요.`:c.want==='date'?`가입일은 ${b.join}이에요.`:c.want==='pw'?(b.pwNote?`비밀번호 힌트는 "${b.pwNote}"예요.`:'저장된 비밀번호 힌트가 없어요. ② 탭에서 후보를 추론해 보세요.'):(b.loginId?`아이디는 ${b.loginId} 입니다.`:'아이디 기록이 없어요.'));
+  ans=lead+(exact.length?'':' 모든 조건이 맞는 계정은 없어서 가까운 순으로 보여 드려요.')}
+ $('#chat').insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a"><div class="why">이해한 조건 · ${esc(why.join(' · ')||'특별한 조건 없음')}</div>${esc(ans)}${list.map(({a})=>{const st=status(a);return`<div class="hit">${icoB(a.site,36,a.cat)}<span class="site">${esc(a.site)} <span class="small mut" style="font-weight:400">${esc(a.cat)} · ${esc(a.join)} 가입</span></span><span>${loginOf(a)}</span><span class="small ${st.c}">${st.t}</span><button class="sm" data-edit="${a.id}">열기</button></div>`}).join('')}</div>`);
+ $('#chat').lastElementChild.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- 백업 ---------- */
+const msg=t=>$('#safeMsg').textContent=t;
+$('#expBtn').addEventListener('click',()=>{if(DEMO)return msg('체험 모드에서는 백업할 금고가 없어요.');const b=ST&&ST.getItem(SK);b?copy(b):msg('저장된 금고가 없어요.')});
+$('#dlBtn').addEventListener('click',()=>{if(DEMO)return msg('체험 모드에서는 백업할 금고가 없어요.');const b=ST&&ST.getItem(SK);if(!b)return msg('저장된 금고가 없어요.');try{const u=URL.createObjectURL(new Blob([b],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`계정노트-백업-${today()}.json`;document.body.appendChild(a);a.click();a.remove();msg('파일이 받아지지 않으면 "백업 문자열 복사"를 써 주세요.')}catch(e){msg('이 화면에서는 파일 받기가 막혀 있어요. 복사를 써 주세요.')}});
+$('#impBtn').addEventListener('click',()=>{try{const v=$('#impIn').value.trim();const o=JSON.parse(v);if(!o.salt||!o.ct)throw 0;ST.setItem(SK,v);msg('복원했어요. 백업 당시 마스터 비밀번호로 다시 열어 주세요.');setTimeout(lock,1200)}catch(e){msg('올바른 백업 문자열이 아니에요.')}});
+$('#wipeBtn').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.sure){try{ST&&ST.removeItem(SK)}catch(_){}lock();toast('금고를 지웠어요')}else{b.dataset.sure=1;b.textContent='정말 지우려면 한 번 더 누르세요'}});
+
+lockView();
+}
+</script>
+</body>
+</html>
